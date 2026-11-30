@@ -1,13 +1,15 @@
 沉船鱼缸 · 极光冰海 UE 5.8 场景
 
-解压后打开 PolarNightScene.uproject。内容浏览器中打开 Content / SinkingShip / Maps。
-L1_Upper：厨房与第一处落口
-L2_Middle：客舱、门架与下落到甲板的破口
-L3_Lower：湿木甲板、断栏、浮冰和开水水线
+打开 PolarNightScene.uproject 后默认进入 L1_OpenTop。已打开工程时，在内容浏览器的 Content / SinkingShip / Maps 中双击 L1_OpenTop。
 
-在 World Outliner 的 04 Review Cameras 文件夹中右键相机并选择 Pilot，可查看球体高度附近的取景。三张地图中相邻的船层作为转场背景摆入了对应位置。
-室外光来自船灯、冷月光和夜空。极光的可见背景和环境光可分别调节。夜空贴图、海面、浮冰和灯均可在编辑器中单独选择。Previews 提供 Unreal 渲染截图。
-这是可编辑的场景工程。游戏控制、关卡切换和胜负逻辑放在原先的 Team Project。
+L1_OpenTop：完整空间。由相对封闭的敞顶厨房向前到地板破口，向下是头等套房卧室。穿过套房前端的破口，落到同一张地图里的甲板。
+L2_OpenSuite：可单独打开查看头等套房。
+L3_SkyDeck：可单独打开查看极光甲板与冰海。
+
+在 World Outliner 的 04 Review Cameras 中右键对应相机并选择 Pilot，可查看厨房、地板破口、卧室、套房出口和甲板。厨房与客房为敞顶，保留落口。厨房两侧各有一个小圆窗，照明来自煤油灯和蜡烛。客房两侧各有五个复古圆窗，冷色月光和极光落在木地板与墙上，床头及墙边有淡烛光。甲板使用月光和极光。三段为场景和可编辑结构，关卡机关另行设计。
+圆窗取泰坦尼克号图录中椭圆舷窗的轮廓，并按本项目设计为圆形青铜窗。卧室装饰参考 1911 年《The Shipbuilder》客舱图录 B40 套房卧室的帝政式风格，以及英国国家档案馆的船舱老照片。米白镶板、镀金月桂、桃花心木床与地毯花纹为本项目重新制作。船层连接和房间尺寸为项目的关卡布局。
+https://www.encyclopedia-titanica.org/passenger-accommodation.html
+https://cdn.nationalarchives.gov.uk/documents/education/titanic.pdf
 
 素材来源
 ambientCG（CC0） Night Sky HDRI 004，Ice 001

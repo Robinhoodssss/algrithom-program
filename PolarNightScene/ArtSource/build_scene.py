@@ -3,24 +3,50 @@ from pathlib import Path
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
-from polar_materials import assets, import_file, build_assets
+from polar_materials import assets, import_file, solid
 
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 actors = u.get_editor_subsystem(u.EditorActorSubsystem)
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 V = u.Vector
-M, moon = build_assets()
+existing = {
+    'enamel':'Warm_Enamel', 'trim':'Cream_Paint', 'iron':'Cast_Iron',
+    'hull':'Midnight_Blue_Painted_Steel', 'brass':'Aged_Brass', 'darkwood':'Baked_Walnut_Edges',
+    'galleyfloor':'Galley_Slip_Resistant_Tiles', 'warm':'Amber_Lamp_Glass',
+    'cold':'Porthole_Blue_Glass', 'wood':'Cabin_Wood_Panel',
+    'deck':'Wet_Deck', 'cabin_floor':'Cabin_Worn_Oak', 'steel':'Oxidized_Metal',
+    'snow':'Thin_Snow', 'ice':'Cracked_Floe_Ice', 'pot':'Brass_Pot_Scan',
+    'case':'Vintage_Suitcase_Scan', 'lantern':'Lantern_Brass_Scan',
+    'sky':'Aurora_Visible_Sky', 'sea':'Dark_Polar_Sea',
+}
+M={key:assets.load_asset(f'/Game/SinkingShip/PolarNight/Materials/{name}') for key,name in existing.items()}
+assert all(M.values())
+moon = import_file('Moon_Aurora_Ambient.hdr','Lighting',u.TextureCube)
+suite_materials = {
+    'suite_ivory':'Empire_Painted_Ivory', 'suite_panel':'Empire_Warm_Fielded_Panels',
+    'suite_gold':'Empire_Aged_Gilt', 'suite_mahogany':'Empire_Polished_Mahogany',
+    'suite_linen':'Empire_Cream_Linen', 'suite_crimson':'Empire_Crimson_Damask',
+    'suite_mirror':'Empire_Aged_Mirror', 'suite_rug':'Empire_Wool_Rug',
+}
+M.update({key:assets.load_asset(f'/Game/SinkingShip/PolarNight/Materials/{name}')
+          for key,name in suite_materials.items()})
+assert all(M.values())
+bronze_path='/Game/SinkingShip/PolarNight/Materials/Aged_Porthole_Bronze'
+M['suite_window_bronze'] = (assets.load_asset(bronze_path) if assets.does_asset_exist(bronze_path)
+                           else solid('Aged_Porthole_Bronze',(.242,.126,.049),.47,.65))
 static = {}
 for name in ['Upper','Middle','Goldfish']:
     static[name] = assets.load_asset(f'/Game/SinkingShip/Meshes/{name}')
-for name in ['UpperArt','MiddleArt','LowerDressed','Floe_1','Floe_2','Floe_3','Stove','BrassPot','DayBed','Suitcase','Lantern']:
+for name in ['Galley_OpenStructure','Suite_Round_Window_Bay','Galley_Round_Window_Bay','LowerDressed','Empire_Bedstead','Empire_Laurel','Torn_Deck_Plate','Floe_1','Floe_2','Floe_3','Stove','BrassPot','DayBed','Suitcase','Lantern']:
     static[name] = import_file(name+'.fbx','Meshes',u.StaticMesh,True)
 for name in ['Cube','Cylinder','Sphere','Plane']:
     static[name] = assets.load_asset(f'/Engine/BasicShapes/{name}')
-for name in ('UpperArt','MiddleArt','LowerDressed'):
+for name in ('Galley_OpenStructure','Suite_Round_Window_Bay','Galley_Round_Window_Bay'):
     static[name].get_editor_property('body_setup').set_editor_property(
         'collision_trace_flag',u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
     assert assets.save_loaded_asset(static[name])
+
+room_channel = 0
 
 def spawn(cls, name, xyz, folder, rotation=None):
     actor=actors.spawn_actor_from_class(cls,V(*xyz),rotation or u.Rotator())
@@ -34,6 +60,9 @@ def mesh(name, form, xyz, size=None, mat=None, folder='02 Dressing', rot=None, c
     actor=spawn(u.StaticMeshActor,name,xyz,folder,rot)
     component=actor.static_mesh_component
     component.set_static_mesh(static[form])
+    if room_channel:
+        component.set_mobility(u.ComponentMobility.MOVABLE)
+        component.set_lighting_channels(False,room_channel==1,room_channel==2)
     if size:
         actor.set_actor_scale3d(V(*size))
     if isinstance(mat,str):
@@ -47,8 +76,8 @@ def mesh(name, form, xyz, size=None, mat=None, folder='02 Dressing', rot=None, c
         actor.set_actor_enable_collision(False)
     return actor
 
-def box(name, xyz, dimensions, mat, folder='02 Dressing', rot=None):
-    return mesh(name,'Cube',xyz,tuple(x/100 for x in dimensions),mat,folder,rot)
+def box(name, xyz, dimensions, mat, folder='02 Dressing', rot=None, collision=False):
+    return mesh(name,'Cube',xyz,tuple(x/100 for x in dimensions),mat,folder,rot,collision)
 
 def cyl(name, xyz, diameter, length, mat, sideways=False, folder='02 Dressing'):
     return mesh(name,'Cylinder',xyz,(diameter/100,diameter/100,length/100),mat,folder,
@@ -62,6 +91,8 @@ def light(name, xyz, strength, rgb, radius=800, target=None, width=115, height=4
     actor=spawn(cls,name,xyz,'03 Lighting',aim(xyz,target) if target else None)
     lc=actor.light_component
     lc.set_mobility(u.ComponentMobility.MOVABLE)
+    if room_channel:
+        lc.set_lighting_channels(False,room_channel==1,room_channel==2)
     lc.set_intensity(strength)
     lc.set_light_color(u.LinearColor(*rgb,1))
     lc.set_attenuation_radius(radius)
@@ -75,29 +106,11 @@ def light(name, xyz, strength, rgb, radius=800, target=None, width=115, height=4
 warm=(1.,.67,.38)
 cool=(.47,.69,1.)
 
-def wall_lamp(x, y, z, strength=160):
-    side=1 if y>0 else -1
-    box('Lamp brass plinth',(x,y,z),(28,10,46),'brass')
-    cyl('Caged lamp globe',(x,y-side*11,z),18,28,'warm')
-    for height in (-15,15):
-        cyl('Lamp brass cage',(x,y-side*11,z+height),23,5,'brass')
-    light('Wall lamp warm pool',(x,y-side*53,z-7),strength,warm,560)
-
-def porthole(x,y,z, size=64):
-    side=1 if y>0 else -1
-    cyl('Porthole brass frame',(x,y,z),size,17,'brass',True)
-    cyl('Porthole blue glazing',(x,y-side*11,z),size*.78,5,'cold',True)
-    for i in range(8):
-        a=i*math.tau/8
-        cyl('Porthole rivet',(x+math.cos(a)*size*.45,y-side*10,z+math.sin(a)*size*.45),
-            3.7,5,'iron',True)
-
 def arch(x,z,half_width,mat):
     for y in (-half_width,half_width):
         box('Riveted doorway upright',(x,y,z+130),(21,21,260),mat)
         for dz in (22,70,118,166,214):
             cyl('Door frame rivet',(x+12,y,z+dz),5,5,'brass',True)
-    box('Doorway lintel',(x,0,z+254),(24,2*half_width+22,24),mat)
 
 def camera(name, xyz, target, fov=68, primary=False):
     actor=spawn(u.CameraActor,name,xyz,'04 Review Cameras',aim(xyz,target))
@@ -121,31 +134,74 @@ def layer(name, form, floor, bulk, hull='hull', coll=True):
     return mesh(name,form,(0,0,0),mat={'Hull':hull,'Deck':floor,'Bulkheads':bulk,'Cargo':'wood','Counter':'darkwood','Route_markers':'steel'},
                 folder='01 Deck Structure', collision=coll)
 
-def closed_room(x1,x2,ground,head,upper,lower):
-    mid=(x1+x2)*.5
-    length=x2-x1
-    width=966
-    for y in [-483,483]:
-        box('Continuous cabin side wall',(mid,y,ground+184),(length,19,205),upper,'01 Deck Structure')
-        box('Continuous lower wall',(mid,y,ground+54),(length,22,108),lower,'01 Deck Structure')
-        box('Wainscot cap rail',(mid,y*.974,ground+108),(length,15,11),'darkwood')
-        box('Ceiling cove beam',(mid,y*.974,head-24),(length,18,18),'hull')
-    box('Closed ship overhead',(mid,0,head),(length,width,24),'enamel','01 Deck Structure')
-    for x in range(int(x1)+130,int(x2),240):
-        box('Painted overhead rib',(x,0,head-21),(18,width,30),'enamel')
-    for y in [-405,405]:
-        box('Overhead service pipe',(mid,y,head-50),(length,15,15),'steel')
+def window_band(x0,x1,y,z,centres,bay,wall_material):
+    start=x0
+    for x in centres:
+        left=x-95
+        box('Bulkhead infill beside opening',((start+left)/2,y,z),(left-start,18,160),
+            wall_material,'01 Deck Structure',collision=True)
+        mesh('Open round window with cast bronze surround',bay,(x,y,z),mat={
+            'Ivory':wall_material,'Bronze':'suite_window_bronze','Gilt':'suite_gold'},
+            folder='01 Deck Structure',collision=True)
+        start=x+95
+    box('Bulkhead end beside opening',((start+x1)/2,y,z),(x1-start,18,160),
+        wall_material,'01 Deck Structure',collision=True)
 
-def galley():
-    layer('Existing upper level and drop shaft','UpperArt','galleyfloor','enamel')
-    layer('Middle deck visible through shaft','MiddleArt','cabin_floor','wood',coll=False)
-    closed_room(-2290,-16,1000,1319,'enamel','enamel')
+def edge_lantern(x,y,z,lumens):
+    box('Wall shelf beneath kerosene lantern',(x,y,z-5),(54,36,10),'iron')
+    mesh('Kerosene lantern','Lantern',(x,y,z),(1.28,1.28,1.28),
+        {'Lantern_01_brass':'lantern','Lantern_01_glass':'warm'})
+    light('Kerosene lantern flame',(x,y-(1 if y>0 else -1)*20,z+17),lumens,(1.,.62,.32),465)
+
+def candle(x,y,z,lumens):
+    cyl('Candle brass saucer',(x,y,z+1.5),18,3,'suite_gold')
+    cyl('Pale candle wax',(x,y,z+7),6,12,'suite_linen')
+    mesh('Candle flame','Sphere',(x,y,z+16),(.031,.031,.057),'warm')
+    light('Low candlelight',(x,y-(1 if y>0 else -1)*10,z+16),lumens,(1.,.62,.31),308)
+
+def window_spill(x,sign):
+    cold_moon=sign<0
+    at=(x-13,sign*497,727)
+    target=(x+102,sign*33,541)
+    light_actor=spawn(u.SpotLight,'Blue moon through window' if cold_moon else 'Soft aurora through window',
+         at,'03 Lighting',aim(at,target))
+    lc=light_actor.light_component
+    lc.set_mobility(u.ComponentMobility.MOVABLE)
+    lc.set_lighting_channels(False,True,False)
+    lc.set_intensity(268 if cold_moon else 127)
+    lc.set_light_color(u.LinearColor(*((.43,.63,1.) if cold_moon else (.26,.81,.77)),1))
+    lc.set_attenuation_radius(900)
+    lc.set_inner_cone_angle(13)
+    lc.set_outer_cone_angle(27)
+    lc.set_source_radius(5)
+
+
+def galley(connected=False):
+    global room_channel
+    room_channel=2
+    layer('Existing upper level and drop shaft','Galley_OpenStructure','galleyfloor','enamel')
+    for side in (-1,1):
+        y=side*483
+        box('Galley solid side below windows',(-1156,y,1058),(2272,20,116),'enamel',
+            '01 Deck Structure',collision=True)
+        window_band(-2292,-20,y,1196,(-1085,), 'Galley_Round_Window_Bay','enamel')
+        box('Galley wall cap',(-1156,y,1297),(2272,22,42),'enamel','01 Deck Structure',collision=True)
+        box('Galley side wainscot rail',(-1156,y*.974,1106),(2272,15,10),'darkwood')
+
+    box('Galley enclosed forward bulkhead',(-12,0,1162),(19,950,321),'enamel','01 Deck Structure',collision=True)
+    box('Brass ship identification plate',(-25,0,1217),(4,202,34),'brass')
+    sign=spawn(u.TextRenderActor,'RMS Titanic identification engraving',(-28,-88,1223),'02 Dressing',u.Rotator(yaw=180))
+    inscription=sign.get_component_by_class(u.TextRenderComponent)
+    inscription.set_text('R.M.S. TITANIC')
+    inscription.set_world_size(18.)
+    inscription.set_text_render_color(u.Color(63,40,21,255))
+    for i,(x,y) in enumerate(((-380,-139),(-276,142),(-138,-142),(-78,122))):
+        mesh('Bent deck plate on galley breach','Torn_Deck_Plate',(x,y,1003),
+            (.85,.70,.8),'steel',rot=u.Rotator(yaw=15 if i%2==0 else 200))
     for x in range(-2170,-320,220):
         for y in (-362,362):
             box('Galley baseboard seam',(x,y,1000.7),(1.5,196,1.4),'iron')
             box('Riveted wall strip',(x,484 if y>0 else -484,1173),(8,24,190),'steel')
-    for x in (-2105,-1840,-1575,-1130,-695):
-        porthole(x,468,1215,61)
     box('Prep table oiled timber top',(-2015,0,1204),(269,250,17),'darkwood')
     for x in (-2130,-1895):
         for y in (-105,105):
@@ -158,65 +214,104 @@ def galley():
         box('Brass door handle',(x,-233,1050),(25,13,7),'brass')
     for x in (-2045,-1890,-1775):
         mesh('Scanned brass cooking pot','BrassPot',(x,-316,1102),(1.6,1.6,1.6),'pot')
-    box('Galley overhead range hood',(-1905,-340,1247),(373,125,30),'steel')
     box('Range backplate',(-1905,-376,1164),(350,10,148),'steel')
     mesh('CC0 Cast-iron side stove','Stove',(-1592,-369,1001),(1.38,1.38,1.38),
-         {'stove_iron_0':'iron','stove_glass_0':'fire','stove_fire_0':'fire'},rot=u.Rotator(yaw=90))
+         {'stove_iron_0':'iron','stove_glass_0':'iron','stove_fire_0':'iron'},rot=u.Rotator(yaw=90))
     arch(-1298,1000,154,'steel')
     for y in (-152,152):
         box('Shaft edge scuffed metal',(-204,y,1013),(392,14,23),'steel')
-    box('Landing wall visible through shaft',(-142,231,664),(360,22,227),'wood','01 Deck Structure')
-    box('Drop shaft back frame',(-15,0,858),(12,292,260),'steel','01 Deck Structure')
-    wall_lamp(-192,211,710,185)
-    for x in (-2120,-1590,-985,-360):
-        box('Ceiling lamp fixture',(x,0,1300),(87,47,15),'brass')
-        box('Milk glass diffuser',(x,0,1289),(70,37,9),'warm')
-    light('3000 K galley task key',(-1925,30,1293),920,warm,800,(-1930,-310,1085),206,74)
-    light('Range door grazing light',(-1995,-109,1171),150,warm,425)
-    light('Galley route fill',(-1530,53,1250),510,warm,860,(-1030,0,1000),130,47)
-    light('Shaft lip falloff',(-370,30,1210),340,warm,650,(-165,0,966))
-    exposure(3.05)
+    box('Drop shaft torn steel lining',(-15,0,938),(12,292,110),'steel','01 Deck Structure')
+    for x,y,z,watt in ((-2095,-391,1098,365),(-1590,393,1122,264),(-905,393,1081,221),(-455,-390,1080,310)):
+        edge_lantern(x,y,z,watt)
+    for x,y in ((-1820,400),(-1290,-400),(-275,400)):
+        candle(x,y,1001,31)
+    room_channel=0
+    if not connected:
+        exposure(3.9)
     camera('01 Galley at the stove',(-2210,-159,1185),(-1730,-263,1120),81,True)
     camera('02 First drop shaft',(-550,52,1170),(-184,0,865),65)
 
-def cabin():
-    layer('Existing passenger level and transfer opening','MiddleArt','cabin_floor','enamel')
-    lower_details(preview=True)
-    closed_room(-292,2240,500,805,'trim','wood')
-    for side in (-1,1):
-        for x in range(-150,2130,155):
-            y=side*466
-            box('Cabin walnut panel',(x,y,555),(141,16,100),'wood')
-            box('Wood panel mullion',(x-74,y*.995,552),(11,19,105),'darkwood')
-        for i,x in enumerate((56,580,1100,1690,2080)):
-            porthole(x,side*458,695,56)
-            if i in (0,2,3):
-                wall_lamp(x-80,side*448,703,115 if i<2 else 80)
-    for x, length in ((405,750),(1135,665),(1895,550)):
-        box('Cabin wool runner',(x,0,500.9),(length,132,1.8),'carpet')
-    for x in (210,1015,1598):
-        arch(x,500,188,'darkwood' if x<1500 else 'steel')
-    for x,y in ((452,-379),(1092,388)):
-        mesh('Scanned vintage day bed','DayBed',(x,y,503),(1.05,1.05,1.05),'bed',
-             rot=u.Rotator(yaw=180 if y>0 else 0))
-        mesh('Leather suitcase','Suitcase',(x+142,y+20,504),(1.,1.,1.),'case',rot=u.Rotator(yaw=14))
-        box('Berth side table',(x-151,y,533),(47,44,63),'darkwood')
-        mesh('Lantern beside berth','Lantern',(x-151,y,565),(1.,1.,1.),
-             {'Lantern_01_brass':'lantern','Lantern_01_glass':'warm'})
-    for x,y in ((400,-200),(900,200),(1300,-200)):
-        box('Cargo chest timber face',(x,y,640),(171,181,12),'wood')
-        for yy in (-58,58):
-            box('Cargo metal binding',(x,y+yy,649),(175,11,8),'steel')
-    light('Amber landing and berth key',(305,34,783),630,warm,680,(440,-300,557),173,50)
-    light('Cabin path fading warmth',(1030,-35,759),335,warm,780,(1330,28,531),135,46)
-    light('Moonlight entering through broken bulkhead',(2350,-155,690),555,cool,1030,(1575,90,544),182,85)
-    for y in (-246,246):
-        box('Torn doorway deck lip',(2335,y,514),(47,160,29),'steel')
-    exterior(middle=True)
-    exposure(3.35)
-    camera('01 Passenger berth',(77,-295,661),(517,-360,570),71,True)
-    camera('02 Doorway and cold break',(1140,30,625),(2280,0,550),70)
-    camera('03 Drop to the deck',(2250,105,610),(2720,0,165),72)
+def cabin(standalone=True):
+    global room_channel
+    room_channel=1
+    # The suite is directly underneath the kitchen. Its forward edge overlaps the next deck.
+    x0, x1, floor, side = -345, 1674, 500, 419
+    window_x = (-25,425,875,1325,1550)
+    length = x1-x0
+    mid=(x0+x1)/2
+    box('Suite floor and landing', (mid,0,floor-19),(length,838,38),'cabin_floor',
+        '01 Deck Structure',collision=True)
+    box('Suite rear bulkhead',(x0,0,660),(17,838,319),'suite_ivory','01 Deck Structure',collision=True)
+    for sign in (-1,1):
+        y=sign*side
+        box('Suite bulkhead below windows',(mid,y,560),(length,18,120),'suite_ivory',
+            '01 Deck Structure',collision=True)
+        window_band(x0,x1,y,700,window_x,'Suite_Round_Window_Bay','suite_ivory')
+        box('Suite cap above windows',(mid,y,800),(length,18,40),'suite_ivory',
+            '01 Deck Structure',collision=True)
+        for x in window_x:
+            window_spill(x,sign)
+            mesh('Small laurel crest above bronze window','Empire_Laurel',(x,sign*401,777),
+                 (.32,.45,.34),'suite_gold',rot=u.Rotator(yaw=0 if sign==1 else 180))
+        box('Mahogany dado',(mid,sign*405,555),(length,11,110),'suite_mahogany')
+        box('Gilt bead above dado',(mid,sign*396,613),(length,5,4),'suite_gold')
+        box('Raised chair rail',(mid,sign*397,609),(length,9,7),'suite_ivory')
+        box('Ivory cornice',(mid,sign*402,794),(length,24,21),'suite_ivory')
+        box('Gilt cornice fillet',(mid,sign*387,789),(length,4,4),'suite_gold')
+        for x in (-250,-25,200,425,650,875,1100,1325,1550):
+            if x in window_x:
+                continue
+            face=sign*395
+            box('Fielded cream wall panel',(x,face,696),(188,12,140),'suite_panel')
+            for dx in (-94,94):
+                box('Gilt vertical molding',(x+dx,sign*385,696),(2.5,4,147),'suite_gold')
+            for dz in (-72,72):
+                box('Gilt horizontal molding',(x,sign*385,696+dz),(190,4,2.7),'suite_gold')
+            if x in (200,425,650,875,1325):
+                mesh('Modeled laurel and ribbon relief','Empire_Laurel',(x,sign*379,733),(.86,.9,.86),
+                    'suite_gold',rot=u.Rotator(yaw=0 if sign==1 else 180))
+            box('Panel pilaster',(x+111,sign*391,699),(13,22,163),'suite_ivory')
+        box('Forward bulkhead flanking breach',(x1,sign*292,645),(19,254,289),'suite_ivory',
+            '01 Deck Structure',collision=True)
+    for y in (-175,175):
+        box('Dressing room doorjamb',(1420,y,636),(31,26,268),'suite_mahogany')
+        box('Doorjamb gilt bead',(1403,y,636),(3,8,266),'suite_gold')
+    mesh('Edwardian patterned wool rug','Plane',(410,-55,501),(6.0,4.0,1.),'suite_rug')
+    mesh('Primary Empire double bed','Empire_Bedstead',(449,246,501),(1.,1.,1.),
+        {'Mahogany':'suite_mahogany','Ivory':'suite_linen','Crimson':'suite_crimson','Gilt':'suite_gold'},
+        rot=u.Rotator(yaw=180))
+    for x in (308,588):
+        box('Mahogany nightstand',(x,347,535),(64,52,70),'suite_mahogany')
+        box('Gilt drawer outline',(x,317,546),(53,4,25),'suite_panel')
+        box('Nightstand drawer pull',(x,312,546),(21,8,5),'suite_gold')
+        candle(x,343,570,12)
+    box('Dressing table with shaped mahogany apron',(728,-356,548),(136,56,35),'suite_mahogany')
+    for x in (670,785):
+        for y in (-375,-337):
+            cyl('Dressing table turned leg',(x,y,524),12,49,'suite_mahogany')
+    cyl('Oval dressing mirror gilt frame',(728,-398,649),83,17,'suite_gold',True)
+    cyl('Smoked mirror insert',(728,-387,649),70,6,'suite_mirror',True)
+    box('Full height mahogany armoire',(1109,-359,612),(176,99,224),'suite_mahogany')
+    for x in (1065,1153):
+        box('Routed wardrobe door',(x,-305,612),(77,13,198),'suite_panel')
+        box('Wardrobe handle',(x+24,-297,604),(12,8,24),'suite_gold')
+    box('Armoire crown',(1109,-351,730),(195,125,17),'suite_mahogany')
+    mesh('Cabin travel case against the dresser','Suitcase',(822,-333,503),(1.,1.,1.),'case',rot=u.Rotator(yaw=12))
+    for i,y in enumerate((-135,131)):
+        mesh('Torn floor at bedroom exit','Torn_Deck_Plate',(1640,y,499),(.63,.48,.8),
+            'steel',rot=u.Rotator(yaw=35+177*i))
+        box('Jagged deckhouse breach jamb',(1669,y,672),(19,27,216),'steel',
+            '01 Deck Structure',u.Rotator(roll=(-13 if y>0 else 13)))
+    candle(742,-355,567,15)
+    candle(1340,390,501,11)
+    room_channel=0
+    if standalone:
+        lower_details(preview=True)
+        exterior(middle=True)
+        exposure(3.88)
+    camera('03 First-class Empire bedroom',(-242,-262,666),(475,157,643),77,standalone)
+    camera('04 Suite breach leading to the deck',(1530,40,686),(2460,0,115),75)
+
 
 def lower_details(preview=False):
     layer('Existing lower deck and slope','LowerDressed','deck','trim',coll=not preview)
@@ -251,9 +346,6 @@ def lower_details(preview=False):
         for y in (-389,389):
             box('Aft service bulkhead',(1720,y,150),(55,202,296),'enamel')
         arch(1744,0,214,'enamel')
-        wall_lamp(1784,391,222,245)
-        mesh('Brass lantern under shelter','Lantern',(2030,414,94),(1.55,1.55,1.55),
-             {'Lantern_01_brass':'lantern','Lantern_01_glass':'warm'})
 
 def exterior(middle=False):
     sphere=mesh('Visible aurora sky','Sphere',(4100,0,0),(6500,6500,6500),'sky','05 Ice Sea & Sky')
@@ -298,14 +390,11 @@ def exterior(middle=False):
         mesh('Distant pack ice silhouettes',f'Floe_{i%3+1}',(x,y,-192),(w,w*.44,h),
              'snow','05 Ice Sea & Sky',u.Rotator(yaw=15+i*26))
 
-def deck():
+def deck(primary=True):
     lower_details()
     exterior()
-    wall_lamp(2700,-465,151,156)
-    wall_lamp(3680,465,152,116)
-    light('Warm escape hatch lantern',(2032,414,129),82,warm,510)
     exposure(4.9)
-    camera('01 Deck beneath the aurora',(2330,-221,231),(3850,0,116),80,True)
+    camera('01 Deck beneath the aurora',(2330,-221,231),(3850,0,116),80,primary)
     camera('02 Waterline and the broken railing',(3700,-116,191),(5820,-84,-65),72)
 
 def create(name, content, start):
@@ -324,10 +413,12 @@ def create(name, content, start):
     assert levels.save_current_level()
     u.log(f'POLAR_MAP_SAVED {name} {len(actors.get_all_level_actors())} actors')
 
-for name, builder, start in [('L1_Upper',galley,(-2000,0,1260)),
-                              ('L2_Middle',cabin,(0,0,800)),('L3_Lower',deck,(2360,0,410))]:
-    create(name,builder,start)
+def continuous_route():
+    galley(connected=True)
+    cabin(standalone=False)
+    deck(primary=False)
+    camera('07 Open-top cabin layout',(365,-1230,1595),(487,-10,556),75)
 
-
-
-
+create('L1_OpenTop',continuous_route,(-2200,-168,1140))
+create('L2_OpenSuite',cabin,(-228,0,613))
+create('L3_SkyDeck',deck,(2360,0,410))
