@@ -1,0 +1,9 @@
+{
+    "FileVersion": 3,
+    "EngineAssociation": "5.8",
+    "Description": "Polar Night passenger-liner environment with three deck maps.",
+    "Plugins": [
+        {"Name": "PythonScriptPlugin", "Enabled": true},
+        {"Name": "EditorScriptingUtilities", "Enabled": true}
+    ]
+}

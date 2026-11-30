@@ -1,0 +1,9 @@
+# Unreal generated directories
+Binaries/
+Builds/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+__pycache__/
+*.pyc

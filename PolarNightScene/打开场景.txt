@@ -1,0 +1,31 @@
+沉船鱼缸 · 极光冰海 UE 5.8 场景
+
+解压后打开 PolarNightScene.uproject。内容浏览器中打开 Content / SinkingShip / Maps。
+L1_Upper：厨房与第一处落口
+L2_Middle：客舱、门架与下落到甲板的破口
+L3_Lower：湿木甲板、断栏、浮冰和开水水线
+
+在 World Outliner 的 04 Review Cameras 文件夹中右键相机并选择 Pilot，可查看球体高度附近的取景。三张地图中相邻的船层作为转场背景摆入了对应位置。
+室外光来自船灯、冷月光和夜空。极光的可见背景和环境光可分别调节。夜空贴图、海面、浮冰和灯均可在编辑器中单独选择。Previews 提供 Unreal 渲染截图。
+这是可编辑的场景工程。游戏控制、关卡切换和胜负逻辑放在原先的 Team Project。
+
+素材来源
+ambientCG（CC0） Night Sky HDRI 004，Ice 001
+https://ambientcg.com/view?id=NightSkyHDRI004
+https://ambientcg.com/view?id=Ice001
+
+Poly Haven（CC0） Qwantani Moonrise、Dark Paneled Wood、Wood Floor Deck、Metal Plate 02、Snow 02
+https://polyhaven.com/a/qwantani_moonrise_puresky
+https://polyhaven.com/a/dark_paneled_wood
+https://polyhaven.com/a/wood_floor_deck
+https://polyhaven.com/a/metal_plate_02
+https://polyhaven.com/a/snow_02
+
+Poly Haven（CC0） Brass Pot 01、Vintage Day Bed、Vintage Suitcase、Lantern 01
+https://polyhaven.com/a/brass_pot_01
+https://polyhaven.com/a/vintage_day_bed
+https://polyhaven.com/a/vintage_suitcase
+https://polyhaven.com/a/Lantern_01
+
+Tevy（CC0） Cast-Iron Wood Stove
+https://tevy.dev/models/wood-stove
