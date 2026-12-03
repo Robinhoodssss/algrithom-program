@@ -90,6 +90,28 @@ def solid(name, rgb, rough, metallic=0., emissive=None):
         output(color(m,emissive,-290,355),P.MP_EMISSIVE_COLOR)
     return finish(m)
 
+def window_shaft(name, rgb):
+    m=material(name)
+    m.set_editor_property('blend_mode',u.BlendMode.BLEND_ADDITIVE)
+    m.set_editor_property('two_sided',True)
+    m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)
+    uv=node(m,u.MaterialExpressionTextureCoordinate,-840,0)
+    along=node(m,u.MaterialExpressionComponentMask,-670,0,r=True)
+    plug(uv,along,'')
+    edge=node(m,u.MaterialExpressionFresnel,-840,190,exponent=1.,base_reflect_fraction=0.)
+    facing=node(m,u.MaterialExpressionOneMinus,-670,190)
+    plug(edge,facing,'')
+    length_fade=node(m,u.MaterialExpressionSine,-510,0,period=2.)
+    plug(along,length_fade,'')
+    soft_edge=node(m,u.MaterialExpressionPower,-510,190,const_exponent=1.7)
+    plug(facing,soft_edge,'Base')
+    profile=multiply(m,length_fade,soft_edge,x=-330,y=40)
+    fade=node(m,u.MaterialExpressionDepthFade,-170,50,fade_distance_default=64.)
+    plug(profile,fade,'Opacity')
+    output(fade,P.MP_OPACITY)
+    output(color(m,rgb,-250,-150),P.MP_EMISSIVE_COLOR)
+    return finish(m)
+
 def sample(mat, source, kind, uv=None, y=0):
     tex, sampler = texture(source, kind)
     t = node(mat,u.MaterialExpressionTextureSample,-590,y,texture=tex,sampler_type=sampler)

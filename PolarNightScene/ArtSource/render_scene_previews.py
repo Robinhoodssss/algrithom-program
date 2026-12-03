@@ -14,6 +14,7 @@ queue = [
     ('L1_OpenTop','01 Deck beneath the aurora','05_Aurora_Deck'),
     ('L1_OpenTop','02 Waterline and the broken railing','06_Ice_Waterline'),
     ('L1_OpenTop','07 Open-top cabin layout','07_OpenTop'),
+    ('L1_OpenTop','08 Window light and brass wall candelabra','08_Wall_Candelabra'),
 ]
 keepalive = None
 task = None
