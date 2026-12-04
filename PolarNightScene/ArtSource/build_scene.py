@@ -3,7 +3,7 @@ from pathlib import Path
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
-from polar_materials import assets, import_file, poly, solid, window_shaft
+from polar_materials import assets, import_file, poly, solid, window_shaft, moon_surface, draught_candle
 
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 actors = u.get_editor_subsystem(u.EditorActorSubsystem)
@@ -38,15 +38,20 @@ for key, name, make in (
     ('suite_floor','Suite_Polished_Oak',lambda name: poly(name,'wood_floor_deck',world_tile=2.7,
         tint=(.42,.33,.28),wetness=.34)),
     ('suite_candelabra','Suite_Cast_Brass',lambda name: solid(name,(.48,.255,.074),.25,.72)),
-    ('moon_shaft','Suite_Moon_Shaft',lambda name: window_shaft(name,(.025,.067,.145))),
-    ('aurora_shaft','Suite_Aurora_Shaft',lambda name: window_shaft(name,(.018,.19,.136))),
+    ('moon_shaft','Starboard_Sea_Glass_Haze',lambda name: window_shaft(name,(.013,.021,.026))),
+    ('draught_light','Suite_Draught_Candlelight',lambda name: draught_candle(name)),
+    ('draught_flame','Suite_Draught_Flame',lambda name: draught_candle(name,flame=True)),
+    ('moon_filter','Moon_Surface_Ripple',lambda name: moon_surface(name)),
+    ('dust','Moonlit_Suspended_Dust',lambda name: moon_surface(name,dust=True)),
+    ('glaze','Galley_Ivory_Glaze',lambda name: solid(name,(.60,.56,.45),.23,.03)),
+    ('copper','Galley_Oxidised_Copper',lambda name: solid(name,(.31,.135,.061),.35,.72)),
 ):
     path=f'/Game/SinkingShip/PolarNight/Materials/{name}'
     M[key]=assets.load_asset(path) if assets.does_asset_exist(path) else make(name)
 static = {}
 for name in ['Upper','Middle','Goldfish']:
     static[name] = assets.load_asset(f'/Game/SinkingShip/Meshes/{name}')
-for name in ['Galley_OpenStructure','Suite_Round_Window_Bay','Galley_Round_Window_Bay','LowerDressed','Empire_Bedstead','Empire_Laurel','Torn_Deck_Plate','Floe_1','Floe_2','Floe_3','Stove','BrassPot','DayBed','Suitcase','Lantern']:
+for name in ['Galley_OpenStructure','Suite_Round_Window_Bay','Galley_Round_Window_Bay','LowerDressed','Empire_Bedstead','Empire_Laurel','Torn_Deck_Plate','Floe_1','Floe_2','Floe_3','Stove','BrassPot','Moonlit_Dust','Galley_Range_Canopy','Galley_Scullery','DayBed','Suitcase','Lantern']:
     static[name] = import_file(name+'.fbx','Meshes',u.StaticMesh,True)
 static['Empire_Wall_Candelabra']=import_file('Empire_Wall_Candelabra.fbx','Meshes',u.StaticMesh,True)
 static['Suite_Window_Shaft']=import_file('Suite_Window_Shaft.fbx','Meshes',u.StaticMesh,True)
@@ -173,33 +178,36 @@ def candle(x,y,z,lumens):
     light('Low candlelight',(x,y-(1 if y>0 else -1)*10,z+16),lumens,(1.,.62,.31),308)
 
 def wall_candelabra(x,sign):
+    by_bed=x==650 and sign==1
     mesh('Seven-arm brass wall candelabra','Empire_Wall_Candelabra',(x,sign*386,660),
-        mat={'Brass':'suite_candelabra','Wax':'suite_linen','Flame':'warm'},
+        mat={'Brass':'suite_candelabra','Wax':'suite_linen','Flame':'draught_flame' if by_bed else 'warm'},
         rot=u.Rotator(yaw=0 if sign==1 else 180))
     flame=light('Soft seven-flame candlelight',(x,sign*324,718),14,(1.,.61,.32),365)
     flame.light_component.set_source_radius(17)
+    if by_bed:
+        flame.light_component.set_light_function_material(M['draught_light'])
 
-def window_spill(x,sign):
-    cold_moon=sign<0
-    dx=-1 if x>1450 else 1
-    at=(x-13*dx,sign*497,728)
-    target=(x+85*dx,sign*33,526)
-    light_actor=spawn(u.SpotLight,'Blue moon through window' if cold_moon else 'Soft aurora through window',
-         at,'03 Lighting',aim(at,target))
-    lc=light_actor.light_component
+def window_spill(x):
+    at=(x-22,541,755)
+    target=(x+67,34,525)
+    direction=aim(at,target)
+    lamp=spawn(u.SpotLight,'Starboard moon through window',at,'03 Lighting',direction)
+    lc=lamp.light_component
     lc.set_mobility(u.ComponentMobility.MOVABLE)
     lc.set_lighting_channels(False,True,False)
-    lc.set_intensity(320 if cold_moon else 195)
-    lc.set_light_color(u.LinearColor(*((.43,.63,1.) if cold_moon else (.26,.81,.77)),1))
-    lc.set_attenuation_radius(900)
-    lc.set_inner_cone_angle(13)
-    lc.set_outer_cone_angle(21)
-    lc.set_source_radius(4)
-    aperture=(x+6*dx,sign*401,685)
-    shaft=mesh('Moon shaft inside porthole' if cold_moon else 'Aurora shaft inside porthole',
-        'Suite_Window_Shaft',aperture,(4.75,.75,.75),'moon_shaft' if cold_moon else 'aurora_shaft',
-        '03 Lighting',aim(at,target))
-    shaft.static_mesh_component.set_editor_property('cast_shadow',False)
+    lc.set_intensity(460)
+    lc.set_light_color(u.LinearColor(.73,.935,.965,1))
+    lc.set_attenuation_radius(990)
+    lc.set_inner_cone_angle(11)
+    lc.set_outer_cone_angle(33)
+    lc.set_source_radius(26)
+    lc.set_light_function_material(M['moon_filter'])
+    aperture=(x+3,401,691)
+    for label,form,size,mat in (
+        ('Silver shaft inside porthole','Suite_Window_Shaft',(3.7,.80,.80),'moon_shaft'),
+        ('Dust drifting in moonlight','Moonlit_Dust',None,'dust')):
+        fx=mesh(label,form,aperture,size,mat,'03 Lighting',direction)
+        fx.static_mesh_component.set_editor_property('cast_shadow',False)
 
 
 def galley(connected=False):
@@ -228,10 +236,28 @@ def galley(connected=False):
         for y in (-362,362):
             box('Galley baseboard seam',(x,y,1000.7),(1.5,196,1.4),'iron')
             box('Riveted wall strip',(x,484 if y>0 else -484,1173),(8,24,190),'steel')
-    box('Prep table oiled timber top',(-2015,0,1204),(269,250,17),'darkwood')
-    for x in (-2130,-1895):
-        for y in (-105,105):
-            box('Prep table angle iron leg',(x,y,1090),(14,14,185),'iron')
+    finishes={'Ivory':'glaze','Iron':'iron','Copper':'copper','Wood':'suite_mahogany','Brass':'brass'}
+    mesh('Glazed stove surround and riveted extraction canopy','Galley_Range_Canopy',
+         (-1905,-382,1000),mat=finishes)
+    mesh('Enamel scullery with dish rack','Galley_Scullery',(-1880,408,1000),mat=finishes,
+         rot=u.Rotator(yaw=180))
+    box('Galley serving counter',(-790,418,1050),(306,82,99),'darkwood')
+    box('Serving shelf in enamel',(-790,412,1103),(314,99,7),'glaze')
+    for x in (-893,-790,-687):
+        box('Serving cabinet door',(x,374,1052),(95,5,86),'hull')
+        box('Serving cabinet handle',(x,369,1081),(16,5,3),'brass')
+        for n in range(5):
+            cyl('Stacked china plate',(x,404,1108+n*1.7),31,1.5,'glaze')
+    for sign in (-1,1):
+        for x in range(-2180,-100,172):
+            box('Lower steel lining panel',(x,sign*466,1050),(162,7,86),'hull')
+            box('Lower lining stile',(x+83,sign*460,1051),(7,9,92),'iron')
+        for z in (1255,1271):
+            mesh('Wall steam main','Cylinder',(-1194,sign*463,z),(.062,.062,21.1),'copper',
+                 rot=u.Rotator(pitch=90))
+        for x in range(-2140,-80,259):
+            box('Steam main pipe clip',(x,sign*464,1263),(4,10,24),'iron')
+    box('Butcher block landing top',(-2015,0,1121),(285,273,4),'suite_floor')
     box('Long galley range cast enclosure',(-1905,-316,1041),(356,125,82),'iron')
     box('Range top plate',(-1905,-316,1088),(366,135,12),'steel')
     for x in (-2045,-1945,-1845,-1745):
@@ -240,21 +266,23 @@ def galley(connected=False):
         box('Brass door handle',(x,-233,1050),(25,13,7),'brass')
     for x in (-2045,-1890,-1775):
         mesh('Scanned brass cooking pot','BrassPot',(x,-316,1102),(1.6,1.6,1.6),'pot')
-    box('Range backplate',(-1905,-376,1164),(350,10,148),'steel')
+    edge_lantern(-2113,-352,1160,36)
+    edge_lantern(-1706,-365,1156,29)
     mesh('CC0 Cast-iron side stove','Stove',(-1592,-369,1001),(1.38,1.38,1.38),
          {'stove_iron_0':'iron','stove_glass_0':'iron','stove_fire_0':'iron'},rot=u.Rotator(yaw=90))
     arch(-1298,1000,154,'steel')
     for y in (-152,152):
         box('Shaft edge scuffed metal',(-204,y,1013),(392,14,23),'steel')
     box('Drop shaft torn steel lining',(-15,0,938),(12,292,110),'steel','01 Deck Structure')
-    for x,y,z,watt in ((-2095,-391,1098,365),(-1590,393,1122,264),(-905,393,1081,221),(-455,-390,1080,310)):
+    for x,y,z,watt in ((-1550,-402,1140,78),(-1960,375,1158,53),(-905,393,1140,94),(-455,-390,1080,195)):
         edge_lantern(x,y,z,watt)
     for x,y in ((-1820,400),(-1290,-400),(-275,400)):
         candle(x,y,1001,31)
     room_channel=0
     if not connected:
         exposure(3.9)
-    camera('01 Galley at the stove',(-2210,-159,1185),(-1730,-263,1120),81,True)
+    camera('01 Galley at the stove',(-2220,90,1190),(-1850,-306,1148),82,True)
+    camera('09 Scullery and service aisle',(-2190,143,1160),(-1820,412,1122),79)
     camera('02 First drop shaft',(-550,52,1170),(-184,0,865),65)
 
 def cabin(standalone=True):
@@ -277,7 +305,8 @@ def cabin(standalone=True):
         box('Suite cap above windows',(mid,y,800),(length,18,40),'suite_ivory',
             '01 Deck Structure',collision=True)
         for x in window_x:
-            window_spill(x,sign)
+            if sign==1:
+                window_spill(x)
             mesh('Small laurel crest above bronze window','Empire_Laurel',(x,sign*401,777),
                  (.32,.45,.34),'suite_gold',rot=u.Rotator(yaw=0 if sign==1 else 180))
         box('Mahogany dado',(mid,sign*405,555),(length,11,110),'suite_mahogany')
@@ -447,6 +476,6 @@ def continuous_route():
     camera('07 Open-top cabin layout',(365,-1230,1595),(487,-10,556),75)
 
 if __name__=='__main__':
-    create('L1_OpenTop',continuous_route,(-2200,-168,1140))
-    create('L2_OpenSuite',cabin,(-228,0,613))
+    create('L1_ServiceGalley',continuous_route,(-2200,-168,1140))
+    create('L2_MoonlitSuite',cabin,(-228,0,613))
     create('L3_SkyDeck',deck,(2360,0,410))

@@ -7,14 +7,15 @@ levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
 actors = u.get_editor_subsystem(u.EditorActorSubsystem)
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 queue = [
-    ('L1_OpenTop','01 Galley at the stove','01_Galley'),
-    ('L1_OpenTop','02 First drop shaft','02_Galley_Shaft'),
-    ('L1_OpenTop','03 First-class Empire bedroom','03_Cabin'),
-    ('L1_OpenTop','04 Suite breach leading to the deck','04_Cabin_Exit'),
-    ('L1_OpenTop','01 Deck beneath the aurora','05_Aurora_Deck'),
-    ('L1_OpenTop','02 Waterline and the broken railing','06_Ice_Waterline'),
-    ('L1_OpenTop','07 Open-top cabin layout','07_OpenTop'),
-    ('L1_OpenTop','08 Window light and brass wall candelabra','08_Wall_Candelabra'),
+    ('L1_ServiceGalley','01 Galley at the stove','01_Galley'),
+    ('L1_ServiceGalley','02 First drop shaft','02_Galley_Shaft'),
+    ('L1_ServiceGalley','03 First-class Empire bedroom','03_Cabin'),
+    ('L1_ServiceGalley','04 Suite breach leading to the deck','04_Cabin_Exit'),
+    ('L1_ServiceGalley','01 Deck beneath the aurora','05_Aurora_Deck'),
+    ('L1_ServiceGalley','02 Waterline and the broken railing','06_Ice_Waterline'),
+    ('L1_ServiceGalley','07 Open-top cabin layout','07_OpenTop'),
+    ('L1_ServiceGalley','09 Scullery and service aisle','09_Scullery'),
+    ('L1_ServiceGalley','08 Window light and brass wall candelabra','08_Wall_Candelabra'),
 ]
 keepalive = None
 task = None

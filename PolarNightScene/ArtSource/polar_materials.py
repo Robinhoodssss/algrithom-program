@@ -90,26 +90,86 @@ def solid(name, rgb, rough, metallic=0., emissive=None):
         output(color(m,emissive,-290,355),P.MP_EMISSIVE_COLOR)
     return finish(m)
 
+def moon_ripple(m):
+    position=node(m,u.MaterialExpressionWorldPosition,-1450,500)
+    axis=node(m,u.MaterialExpressionDotProduct,-1210,500)
+    plug(position,axis,'A')
+    plug(color(m,(.0013,.0017,.0021),-1450,650),axis,'B')
+    phase=node(m,u.MaterialExpressionAdd,-950,500)
+    plug(axis,phase,'A')
+    plug(multiply(m,node(m,u.MaterialExpressionTime,-1450,800),
+                  value(m,.068,-1450,940),x=-1210,y=800),phase,'B')
+    wave=node(m,u.MaterialExpressionSine,-740,510)
+    plug(phase,wave,'')
+    return wave
+
+def moon_surface(name, dust=False):
+    m=material(name)
+    wave=moon_ripple(m)
+    if dust:
+        m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)
+        output(multiply(m,wave,color(m,(3.8,-1.2,4.6))),P.MP_WORLD_POSITION_OFFSET)
+    else:
+        m.set_editor_property('material_domain',u.MaterialDomain.MD_LIGHT_FUNCTION)
+    shimmer=node(m,u.MaterialExpressionAdd,-260,360,const_b=.78)
+    plug(multiply(m,wave,value(m,.20)),shimmer,'A')
+    output(multiply(m,shimmer,color(m,(.62,.69,.73))) if dust else shimmer,P.MP_EMISSIVE_COLOR)
+    return finish(m)
+
+def draught_candle(name, flame=False):
+    m=material(name)
+    if not flame:
+        m.set_editor_property('material_domain',u.MaterialDomain.MD_LIGHT_FUNCTION)
+    # One draught per 23-second cycle, with a brief dip and a longer recovery.
+    clock=node(m,u.MaterialExpressionTime,-1150,50,override_period=True,period=23.)
+    onset=node(m,u.MaterialExpressionSubtract,-930,0,const_b=12.3)
+    plug(clock,onset,'A')
+    tail=node(m,u.MaterialExpressionSubtract,-930,200,const_a=16.1)
+    plug(clock,tail,'B')
+    ramps=[]
+    for expr,rate,y in ((onset,2.5,0),(tail,.32,200)):
+        limited=node(m,u.MaterialExpressionSaturate,-510,y)
+        plug(multiply(m,expr,value(m,rate,-900,y+90),x=-695,y=y),limited,'')
+        ramps.append(limited)
+    dip=multiply(m,*ramps,x=-320,y=90)
+    brightness=node(m,u.MaterialExpressionSubtract,40,90,const_a=1.)
+    plug(multiply(m,dip,value(m,.57),x=-140,y=90),brightness,'B')
+    if flame:
+        output(color(m,(.45,.26,.085)),P.MP_BASE_COLOR)
+        output(value(m,.35),P.MP_ROUGHNESS)
+        brightness=multiply(m,brightness,color(m,(3.8,1.71,.53)),x=200)
+    output(brightness,P.MP_EMISSIVE_COLOR)
+    return finish(m)
+
 def window_shaft(name, rgb):
     m=material(name)
     m.set_editor_property('blend_mode',u.BlendMode.BLEND_ADDITIVE)
     m.set_editor_property('two_sided',True)
     m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_UNLIT)
     uv=node(m,u.MaterialExpressionTextureCoordinate,-840,0)
-    along=node(m,u.MaterialExpressionComponentMask,-670,0,r=True)
+    along=node(m,u.MaterialExpressionComponentMask,-670,0,r=True,g=False,b=False,a=False)
     plug(uv,along,'')
     edge=node(m,u.MaterialExpressionFresnel,-840,190,exponent=1.,base_reflect_fraction=0.)
     facing=node(m,u.MaterialExpressionOneMinus,-670,190)
     plug(edge,facing,'')
     length_fade=node(m,u.MaterialExpressionSine,-510,0,period=2.)
     plug(along,length_fade,'')
+    wave=moon_ripple(m)
+    drift=multiply(m,wave,along,x=-520,y=760)
+    output(multiply(m,drift,color(m,(4.,0.,6.))),P.MP_WORLD_POSITION_OFFSET)
     soft_edge=node(m,u.MaterialExpressionPower,-510,190,const_exponent=1.7)
     plug(facing,soft_edge,'Base')
     profile=multiply(m,length_fade,soft_edge,x=-330,y=40)
     fade=node(m,u.MaterialExpressionDepthFade,-170,50,fade_distance_default=64.)
     plug(profile,fade,'Opacity')
     output(fade,P.MP_OPACITY)
-    output(color(m,rgb,-250,-150),P.MP_EMISSIVE_COLOR)
+    crest=node(m,u.MaterialExpressionSaturate,-545,-320)
+    plug(wave,crest,'')
+    tint=node(m,u.MaterialExpressionLinearInterpolate,-180,-240)
+    plug(color(m,rgb,-440,-195),tint,'A')
+    plug(color(m,(.014,.045,.034),-440,-95),tint,'B')
+    plug(crest,tint,'Alpha')
+    output(tint,P.MP_EMISSIVE_COLOR)
     return finish(m)
 
 def sample(mat, source, kind, uv=None, y=0):
