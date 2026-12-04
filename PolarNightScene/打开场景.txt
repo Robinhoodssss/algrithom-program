@@ -1,8 +1,9 @@
 沉船鱼缸 · 极光冰海 UE 5.8 场景
 
-打开 PolarNightScene.uproject 后默认进入 L1_ServiceGalley。已打开工程时，在内容浏览器的 Content / SinkingShip / Maps 中双击 L1_ServiceGalley。
+打开 PolarNightScene.uproject 后默认进入 L1_WidenedWreck。也可在内容浏览器的 Content / SinkingShip / Maps 中双击该地图。
 
-L1_ServiceGalley：完整空间。由相对封闭的敞顶厨房向前到地板破口，向下是头等套房卧室。穿过套房前端的破口，落到同一张地图里的甲板。
+L1_WidenedWreck：扩宽版完整空间。三段平面约放大 26%，厨房、客房和甲板各有错落的障碍物。每段以约一分钟为布景目标，实际时间留待加入操控和物理后测试。由相对封闭的敞顶厨房向前到地板破口，向下是头等套房卧室。穿过套房前端的破口，落到同一张地图里的甲板。
+L1_ServiceGalley：上一版完整地图。
 L2_MoonlitSuite：可单独打开查看头等套房。
 L3_SkyDeck：可单独打开查看极光甲板与冰海。
 
@@ -10,6 +11,15 @@ L3_SkyDeck：可单独打开查看极光甲板与冰海。
 圆窗取泰坦尼克号图录中椭圆舷窗的轮廓，并按本项目设计为圆形青铜窗。卧室装饰参考 1911 年《The Shipbuilder》客舱图录 B40 套房卧室的帝政式风格，以及英国国家档案馆的船舱老照片。米白镶板、镀金月桂、桃花心木床与地毯花纹为本项目重新制作。船层连接和房间尺寸为项目的关卡布局。
 https://www.encyclopedia-titanica.org/passenger-accommodation.html
 https://cdn.nationalarchives.gov.uk/documents/education/titanic.pdf
+
+扩宽版预览位于 Previews。10 是厨房落口，11 是散落行李的客房，12 是松脱货物的甲板，13 是三区布局。Hero 文件夹里是可单独编辑的 Blender 鱼缸模型和同一模型的渲染图。
+
+新增扫描素材为 Poly Haven CC0。厨房和甲板的货箱、厨房水果和厨具均已摆入场景。
+https://polyhaven.com/a/wooden_crate_02
+https://polyhaven.com/a/food_apple_01
+https://polyhaven.com/a/yellow_onion
+https://polyhaven.com/a/wooden_cutting_board
+https://polyhaven.com/a/brass_pan_01
 
 素材来源
 ambientCG（CC0） Night Sky HDRI 004，Ice 001
