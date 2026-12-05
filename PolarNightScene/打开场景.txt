@@ -1,13 +1,15 @@
 沉船鱼缸 · 极光冰海 UE 5.8 场景
 
-打开 PolarNightScene.uproject 后默认进入 L1_WidenedWreck。也可在内容浏览器的 Content / SinkingShip / Maps 中双击该地图。
+打开 PolarNightScene.uproject 后默认进入 L1_WidenedWreck_Playable。也可在内容浏览器的 Content / SinkingShip / Maps 中双击该地图。
 
-L1_WidenedWreck：扩宽版完整空间。三段平面约放大 26%，厨房、客房和甲板各有错落的障碍物。每段以约一分钟为布景目标，实际时间留待加入操控和物理后测试。由相对封闭的敞顶厨房向前到地板破口，向下是头等套房卧室。穿过套房前端的破口，落到同一张地图里的甲板。
+在 L1_WidenedWreck_Playable 中点击 Play 从厨房开始。按住 W / S 控制船体前后俯仰，按住 A / D 控制左右横摇，松开后船体逐渐回正。用倾斜的地板让鱼缸滚过厨房和头等套房的破口，落到甲板后从尽头缺口逃出。到达出口会记录用时。按 R 可重开，掉出船外也会自动重开。
+
+可在内容浏览器的 Content / SinkingShip / Gameplay 找到玩法蓝图。BP_ShipTilt 的 Event Graph 管理按键、俯仰和横摇，BP_GoldfishBowl 管理球形碰撞、障碍反弹和出口重叠。鱼缸使用 Hero / Goldfish_Sealed.blend 中的玻璃壳、水体和金鱼模型。
 L1_ServiceGalley：上一版完整地图。
 L2_MoonlitSuite：可单独打开查看头等套房。
 L3_SkyDeck：可单独打开查看极光甲板与冰海。
 
-在 World Outliner 的 04 Review Cameras 中右键对应相机并选择 Pilot，可查看厨房、地板破口、卧室、套房出口和甲板。厨房与客房为敞顶，保留落口。厨房两侧各有一个小圆窗，照明来自煤油灯和蜡烛。客房两侧各有五个复古圆窗，银蓝月光从右舷圆窗斜入，窗边浮尘缓慢漂动。薄雾的亮处偶尔泛起淡青绿，抛光橡木地板接住窗框的反光。墙上三座黄铜壁烛台各有七支蜡烛，提供淡暖烛光。床边一座烛台偶尔像被冷风掠过，火苗和墙面暖光一同暗下，再缓缓恢复。可切换到 08 Window light and brass wall candelabra 查看近景。甲板使用月光和极光。三段为场景和可编辑结构，关卡机关另行设计。
+在 World Outliner 的 04 Review Cameras 中右键对应相机并选择 Pilot，可查看厨房、地板破口、卧室、套房出口和甲板。厨房与客房为敞顶，保留落口。厨房两侧各有一个小圆窗，照明来自煤油灯和蜡烛。客房两侧各有五个复古圆窗，银蓝月光从右舷圆窗斜入，窗边浮尘缓慢漂动。薄雾的亮处偶尔泛起淡青绿，抛光橡木地板接住窗框的反光。墙上三座黄铜壁烛台各有七支蜡烛，提供淡暖烛光。床边一座烛台偶尔像被冷风掠过，火苗和墙面暖光一同暗下，再缓缓恢复。可切换到 08 Window light and brass wall candelabra 查看近景。甲板使用月光和极光。
 圆窗取泰坦尼克号图录中椭圆舷窗的轮廓，并按本项目设计为圆形青铜窗。卧室装饰参考 1911 年《The Shipbuilder》客舱图录 B40 套房卧室的帝政式风格，以及英国国家档案馆的船舱老照片。米白镶板、镀金月桂、桃花心木床与地毯花纹为本项目重新制作。船层连接和房间尺寸为项目的关卡布局。
 https://www.encyclopedia-titanica.org/passenger-accommodation.html
 https://cdn.nationalarchives.gov.uk/documents/education/titanic.pdf
